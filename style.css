@@ -65,10 +65,46 @@ h1 {
   margin-bottom: 3rem;
 }
 
+.field {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+
+#locate {
+  position: absolute;
+  top: 50%;
+  right: 0.45rem;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: 2px;
+  background: none;
+  color: var(--dim);
+  cursor: pointer;
+}
+
+#locate svg {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+#locate:hover { color: var(--sodium); }
+#locate:focus-visible { outline: 2px solid var(--sodium); outline-offset: 1px; }
+#locate[disabled] { opacity: 0.4; cursor: default; }
+
 #town {
   flex: 1;
   min-width: 0;
-  padding: 0.8rem 1rem;
+  padding: 0.8rem 2.6rem 0.8rem 1rem;
   border: 1px solid var(--frost);
   border-radius: 2px;
   background: rgba(255, 255, 255, 0.03);
@@ -242,6 +278,42 @@ h1 {
   line-height: 1.3;
   text-wrap: balance;
 }
+
+/* ----------------------------------------------------- overnight chart */
+
+.chart {
+  margin: 0 0 1.75rem;
+}
+
+.chart[hidden] { display: none; }
+
+.chart svg {
+  display: block;
+  width: 100%;
+  height: 74px;
+  overflow: visible;
+}
+
+.chart .bar { fill: var(--sodium); opacity: 0.85; }
+.chart .baseline { stroke: rgba(53, 80, 122, 0.8); stroke-width: 1; }
+
+.chart figcaption {
+  position: relative;
+  height: 1rem;
+  margin-top: 0.4rem;
+  font-size: 0.6875rem;
+  color: var(--frost);
+}
+
+.chart figcaption span {
+  position: absolute;
+  top: 0;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.chart figcaption span:first-child { transform: none; }
+.chart figcaption span:last-child { transform: translateX(-100%); }
 
 /* ------------------------------------------------------- factor list */
 

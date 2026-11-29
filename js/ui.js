@@ -1,4 +1,7 @@
-import { geocode, fetchForecast, fetchSeasonalSnow, localNow, placeLabel } from './api.js';
+import {
+  geocode, fetchForecast, fetchSeasonalSnow, localNow, placeLabel,
+  reverseGeocode, currentPosition,
+} from './api.js';
 import {
   seasonalMidpoint, extractWindow, scoreDay, pickTargetDays,
   manualWindow, townSlug, slugToQuery, likelyOutOfSchool,
@@ -25,6 +28,7 @@ const settings = document.getElementById('settings');
 const settingsToggle = document.getElementById('settings-toggle');
 const manualOn = document.getElementById('manual-on');
 const manualFields = document.getElementById('manual-fields');
+const locate = document.getElementById('locate');
 const template = document.getElementById('tpl-result');
 
 /** Kind-keyed marks, so you can see at a glance that ice is involved. */
@@ -91,7 +95,59 @@ function countUp(el, target) {
   requestAnimationFrame(tick);
 }
 
-export function render({ days, place, alternates }) {
+export const SVG_NS = 'http://www.w3.org/2000/svg';
+
+/**
+ * A column per hour of the decision window, so you can see the shape of
+ * the night rather than just its total. Drawn only when there is snow to
+ * show; a flat row of nothing says less than no chart at all.
+ */
+function drawChart(figure, hours) {
+  const peak = Math.max(...hours.map((h) => h.snow), 0);
+  if (!hours.length || peak < 0.05) return;
+
+  const svg = figure.querySelector('svg');
+  const [width, height] = [340, 74];
+  const slot = width / hours.length;
+  const barWidth = Math.max(slot - 2, 1);
+
+  const line = document.createElementNS(SVG_NS, 'line');
+  line.setAttribute('class', 'baseline');
+  line.setAttribute('x1', 0);
+  line.setAttribute('x2', width);
+  line.setAttribute('y1', height);
+  line.setAttribute('y2', height);
+  svg.append(line);
+
+  hours.forEach((h, i) => {
+    const tall = Math.max((h.snow / peak) * (height - 4), h.snow > 0 ? 1.5 : 0);
+    if (!tall) return;
+    const bar = document.createElementNS(SVG_NS, 'rect');
+    bar.setAttribute('class', 'bar');
+    bar.setAttribute('x', i * slot + 1);
+    bar.setAttribute('y', height - tall);
+    bar.setAttribute('width', barWidth);
+    bar.setAttribute('height', tall);
+    svg.append(bar);
+  });
+
+  // Midnight is six hours into a seventeen-hour window, not halfway, so
+  // the label is placed where it actually falls.
+  const caption = figure.querySelector('figcaption');
+  const midnight = hours.findIndex((h) => h.hour === 0);
+  const place = (text, fraction) => {
+    const span = document.createElement('span');
+    span.textContent = text;
+    span.style.left = `${fraction * 100}%`;
+    caption.append(span);
+  };
+  place('6 PM', 0);
+  if (midnight > 0) place('Midnight', (midnight + 0.5) / hours.length);
+  place('10 AM', 1);
+  figure.hidden = false;
+}
+
+function render({ days, place, alternates }) {
   const [today, ...rest] = days;
   const view = template.content.cloneNode(true);
 
@@ -99,6 +155,8 @@ export function render({ days, place, alternates }) {
     ? `${longDate(today.date)} — most districts are already out`
     : longDate(today.date);
   view.querySelector('.verdict').textContent = verdictFor(today.probability);
+
+  drawChart(view.querySelector('.chart'), today.hours ?? []);
 
   const list = view.querySelector('.factors');
   for (const factor of today.factors) {
@@ -166,10 +224,10 @@ async function run(place, alternates = []) {
   const windowFor = (date) =>
     invented ? manualWindow(storedStorm()) : extractWindow(hourly, date);
 
-  const days = targets.map((date) => ({
-    date,
-    ...scoreDay({ window: windowFor(date), midpointIn, climate }),
-  }));
+  const days = targets.map((date) => {
+    const window = windowFor(date);
+    return { date, hours: window.hours, ...scoreDay({ window, midpointIn, climate }) };
+  });
 
   render({ days, place, alternates });
 }
@@ -241,6 +299,27 @@ async function lookUp(query) {
   await attempt(places[0], places.slice(1, 3));
 }
 
+locate.addEventListener('click', async () => {
+  locate.disabled = true;
+  showNotice('Finding you…', '');
+  try {
+    const { latitude, longitude } = await currentPosition();
+    const query = await reverseGeocode(latitude, longitude);
+    if (!query) {
+      showNotice("Couldn't name that spot.", 'Type your town instead.');
+      return;
+    }
+    await lookUp(query);
+  } catch (error) {
+    showNotice(
+      error && error.code === 1 ? 'Location is switched off for this site.' : "Couldn't get your location.",
+      'Type your town instead.'
+    );
+  } finally {
+    locate.disabled = false;
+  }
+});
+
 form.addEventListener('submit', (event) => {
   event.preventDefault();
   lookUp(input.value.trim());
@@ -274,14 +353,10 @@ function renderDemo() {
   };
   const climate = { avgSeasonalSnowIn: 61, placeName: 'Holton' };
   const midpointIn = seasonalMidpoint({ avgSeasonalSnowIn: 61, population: 2400 });
-  const days = [target, '2026-12-02', '2026-12-03', '2026-12-04'].map((date, i) => ({
-    date,
-    ...scoreDay({
-      window: i === 0 ? extractWindow(hourly, target) : extractWindow(hourly, date),
-      midpointIn,
-      climate,
-    }),
-  }));
+  const days = [target, '2026-12-02', '2026-12-03', '2026-12-04'].map((date) => {
+    const window = extractWindow(hourly, date);
+    return { date, hours: window.hours, ...scoreDay({ window, midpointIn, climate }) };
+  });
   days[1].probability = 0.12;
   days[2].probability = 0.04;
   days[3].probability = 0.31;

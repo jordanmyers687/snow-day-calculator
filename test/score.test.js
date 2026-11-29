@@ -334,3 +334,19 @@ test('ordinary winter school days are not flagged', () => {
   assert.equal(likelyOutOfSchool('2027-01-06'), false);
   assert.equal(likelyOutOfSchool('2026-11-30'), false);
 });
+
+// ------------------------------------------------- the window's hourly series
+
+test('the window carries its hour-by-hour snowfall for charting', () => {
+  const hourly = buildHourly(TARGET, {
+    snowfall: { '2026-11-30T20:00': 1, '2026-12-01T03:00': 2, '2026-12-01T14:00': 5 },
+  });
+  const { hours } = extractWindow(hourly, TARGET);
+
+  assert.equal(hours.length, 17, '6pm through 10am inclusive');
+  assert.equal(hours[0].hour, 18);
+  assert.equal(hours.at(-1).hour, 10);
+  assert.equal(hours.find((h) => h.hour === 20).snow, 1);
+  assert.equal(hours.find((h) => h.hour === 3).snow, 2);
+  assert.ok(hours.every((h) => Number.isFinite(h.snow)), 'no nulls leak into the series');
+});

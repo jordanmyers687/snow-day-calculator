@@ -152,3 +152,39 @@ export function placeLabel(place) {
   const region = place.countryCode === 'US' ? place.admin1 : place.country;
   return region ? `${place.name}, ${region}` : place.name;
 }
+
+const REVERSE = 'https://api.bigdatacloud.net/data/reverse-geocode-client';
+
+/**
+ * Turn coordinates from the browser into a "Town, State" string that
+ * geocode() can look up properly, so a located visitor still gets the
+ * population and climate adjustments a typed town gets.
+ *
+ * @returns {Promise<string|null>} null when the place can't be named
+ */
+export async function reverseGeocode(latitude, longitude) {
+  try {
+    const body = await getJson(REVERSE, { latitude, longitude, localityLanguage: 'en' });
+    const town = body.city || body.locality;
+    const region = body.principalSubdivision;
+    if (!town) return null;
+    return region ? `${town}, ${region}` : town;
+  } catch {
+    return null;
+  }
+}
+
+/** The browser's own position, as a promise. Rejects if refused or unavailable. */
+export function currentPosition() {
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) {
+      reject(new Error('unsupported'));
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => resolve({ latitude: coords.latitude, longitude: coords.longitude }),
+      (error) => reject(error),
+      { timeout: 10_000, maximumAge: 600_000 }
+    );
+  });
+}

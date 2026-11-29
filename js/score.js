@@ -81,6 +81,7 @@ export function extractWindow(hourly, targetDate) {
 
   return {
     snowIn,
+    hours: inWindow.map((h) => ({ hour: h.hour, snow: h.snow })),
     lateFraction: totalSnow === 0 ? 0 : snowAfter / totalSnow,
     freezingRainHours: inWindow.filter((h) => FREEZING_RAIN_CODES.has(h.code)).length,
     minMorningApparentF: morning.length ? Math.min(...morning.map((h) => num(h.apparent))) : null,
@@ -271,6 +272,8 @@ export function manualWindow({
   const shape = TIMING[timing] ?? TIMING.overnight;
   return {
     snowIn,
+    hours: [], // an invented storm has no hour-by-hour shape to chart
+
     lateFraction: snowIn > 0 ? shape.lateFraction : 0,
     freezingRainHours: iceHours,
     minMorningApparentF: chillF,

@@ -23,7 +23,12 @@
   <button id="settings-toggle" type="button" aria-expanded="false" aria-controls="settings">Settings</button>
 
   <form id="search" autocomplete="off">
-    <input id="town" type="text" placeholder="Your town or ZIP" aria-label="Your town or ZIP code" required>
+    <span class="field">
+      <input id="town" type="text" placeholder="Your town or ZIP" aria-label="Your town or ZIP code" required>
+      <button id="locate" type="button" title="Use my location" aria-label="Use my location">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3"/><path d="M8 .8v2.4M8 12.8v2.4M.8 8h2.4M12.8 8h2.4"/></svg>
+      </button>
+    </span>
     <button type="submit">Check</button>
   </form>
 
@@ -59,7 +64,7 @@
   </section>
 
   <section id="stage" aria-live="polite">
-    <p class="prompt">Type where you live.</p>
+    <p class="prompt">Type where you live, or tap the crosshair.</p>
   </section>
 </main>
 
@@ -70,6 +75,10 @@
     <p class="odds"><span class="odds-number">0</span><span class="odds-pct">%</span></p>
     <p class="when"></p>
     <p class="verdict"></p>
+    <figure class="chart" hidden>
+      <svg viewBox="0 0 340 74" preserveAspectRatio="none" role="img" aria-hidden="true"></svg>
+      <figcaption></figcaption>
+    </figure>
     <ul class="factors"></ul>
     <div class="alternates"></div>
     <dl class="strip"></dl>
