@@ -310,10 +310,11 @@ test('manual defaults are a calm, snowless night', () => {
 // ------------------------------------------------- slugs and school breaks
 
 test('a place label round-trips through a URL-safe slug', () => {
-  assert.equal(townSlug('Buffalo, New York'), 'buffalo-new-york');
-  assert.equal(townSlug('Holton, MI'), 'holton-mi');
-  assert.equal(townSlug("Coeur d'Alene, Idaho"), 'coeur-d-alene-idaho');
-  assert.equal(slugToQuery('buffalo-new-york'), 'buffalo new york');
+  assert.equal(townSlug('Buffalo, New York'), 'buffalo--new-york');
+  assert.equal(townSlug('Holton, MI'), 'holton--mi');
+  assert.equal(townSlug("Coeur d'Alene, Idaho"), 'coeur-d-alene--idaho');
+  assert.equal(slugToQuery('buffalo--new-york'), 'buffalo, new york');
+  assert.equal(slugToQuery(townSlug('Syracuse, New York')), 'syracuse, new york');
 });
 
 test('slugs carry only characters a URL hash allows', () => {
