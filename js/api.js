@@ -155,23 +155,54 @@ export function placeLabel(place) {
 
 const REVERSE = 'https://api.bigdatacloud.net/data/reverse-geocode-client';
 
+/** "Township of Washington" is how the data says "Washington Township". */
+export function tidyLocality(name) {
+  if (!name) return '';
+  const township = name.match(/^Township of (.+)$/i);
+  if (township) return `${township[1]} Township`;
+  return name.replace(/^(City|Town|Village|Borough) of /i, '');
+}
+
 /**
- * Turn coordinates from the browser into a "Town, State" string that
- * geocode() can look up properly, so a located visitor still gets the
- * population and climate adjustments a typed town gets.
+ * Build a place from the browser's coordinates.
  *
- * @returns {Promise<string|null>} null when the place can't be named
+ * Reverse geocoding often names a spot something no forward geocoder
+ * knows — "Township of Washington" rather than a town. So when the named
+ * town does resolve nearby we use that place outright, and otherwise we
+ * keep the raw coordinates and carry on without it. Either way the
+ * forecast never depends on a name being searchable.
+ *
+ * @returns {Promise<object>} a place; `ephemeral` means it has no
+ *   searchable name, so it should not go in the URL.
  */
-export async function reverseGeocode(latitude, longitude) {
+export async function placeFromCoords(latitude, longitude) {
+  let named = null;
   try {
-    const body = await getJson(REVERSE, { latitude, longitude, localityLanguage: 'en' });
-    const town = body.city || body.locality;
-    const region = body.principalSubdivision;
-    if (!town) return null;
-    return region ? `${town}, ${region}` : town;
-  } catch {
-    return null;
+    named = await getJson(REVERSE, { latitude, longitude, localityLanguage: 'en' });
+  } catch { /* fall through to coordinates only */ }
+
+  const region = named?.principalSubdivision ?? null;
+  const town = named?.city || tidyLocality(named?.locality ?? '');
+
+  if (town) {
+    const nearby = await geocode(region ? `${town}, ${region}` : town).catch(() => []);
+    const match = nearby.find(
+      (p) => Math.abs(p.latitude - latitude) < 0.6 && Math.abs(p.longitude - longitude) < 0.6
+    );
+    if (match) return match;
   }
+
+  return {
+    name: town || 'Your location',
+    admin1: region,
+    country: named?.countryName ?? null,
+    countryCode: named?.countryCode ?? null,
+    latitude,
+    longitude,
+    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    population: null,
+    ephemeral: true,
+  };
 }
 
 /** The browser's own position, as a promise. Rejects if refused or unavailable. */

@@ -1,6 +1,6 @@
 import {
   geocode, fetchForecast, fetchSeasonalSnow, localNow, placeLabel,
-  reverseGeocode, currentPosition,
+  placeFromCoords, currentPosition,
 } from './api.js';
 import {
   seasonalMidpoint, extractWindow, scoreDay, pickTargetDays,
@@ -201,7 +201,7 @@ function render({ days, place, alternates, selected = 0 }) {
   stage.replaceChildren(view);
   countUp(stage.querySelector('.odds-number'), asPercent(today.probability));
 
-  if (!isDemo) {
+  if (!isDemo && !place.ephemeral) {
     const slug = townSlug(placeLabel(place));
     remember(slug);
     if (location.hash.slice(1) !== slug) history.replaceState(null, '', `#${slug}`);
@@ -311,12 +311,9 @@ locate.addEventListener('click', async () => {
   showNotice('Finding you…', '');
   try {
     const { latitude, longitude } = await currentPosition();
-    const query = await reverseGeocode(latitude, longitude);
-    if (!query) {
-      showNotice("Couldn't name that spot.", 'Type your town instead.');
-      return;
-    }
-    await lookUp(query);
+    const place = await placeFromCoords(latitude, longitude);
+    input.value = placeLabel(place);
+    await attempt(place);
   } catch (error) {
     showNotice(
       error && error.code === 1 ? 'Location is switched off for this site.' : "Couldn't get your location.",
