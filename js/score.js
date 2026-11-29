@@ -290,12 +290,17 @@ export function townSlug(label) {
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/\s*,\s*/g, '~')        // the comma matters to the geocoder
+    .replace(/[^a-z0-9~]+/g, '-')
+    .replace(/~/g, '--')             // so it survives as a double hyphen
     .replace(/^-+|-+$/g, '');
 }
 
-/** The search query a slug came from. The geocoder is forgiving about commas. */
-export const slugToQuery = (slug) => slug.replace(/-/g, ' ');
+/**
+ * The search query a slug came from. "Syracuse, New York" has to come back
+ * with its comma: the geocoder finds nothing for "syracuse new york".
+ */
+export const slugToQuery = (slug) => slug.replace(/--/g, ', ').replace(/-/g, ' ');
 
 /**
  * Whether a date falls in the stretch almost every US district takes off.
