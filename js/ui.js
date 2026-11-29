@@ -147,8 +147,8 @@ function drawChart(figure, hours) {
   figure.hidden = false;
 }
 
-function render({ days, place, alternates }) {
-  const [today, ...rest] = days;
+function render({ days, place, alternates, selected = 0 }) {
+  const today = days[selected];
   const view = template.content.cloneNode(true);
 
   view.querySelector('.when').textContent = likelyOutOfSchool(today.date)
@@ -167,16 +167,23 @@ function render({ days, place, alternates }) {
     list.append(li);
   }
 
+  // Every day in the strip is clickable, so the chart and the reasons
+  // are available for Thursday too, not only for tomorrow.
   const strip = view.querySelector('.strip');
-  for (const day of rest) {
+  days.forEach((day, i) => {
     const cell = document.createElement('div');
     const dt = Object.assign(document.createElement('dt'), { textContent: shortDay(day.date) });
-    const dd = Object.assign(document.createElement('dd'), {
+    const dd = document.createElement('dd');
+    const pick = Object.assign(document.createElement('button'), {
+      type: 'button',
       textContent: `${asPercent(day.probability)}%`,
     });
+    if (i === selected) pick.setAttribute('aria-current', 'true');
+    pick.addEventListener('click', () => render({ days, place, alternates, selected: i }));
+    dd.append(pick);
     cell.append(dt, dd);
     strip.append(cell);
-  }
+  });
 
   if (alternates.length) {
     const box = view.querySelector('.alternates');

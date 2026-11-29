@@ -390,10 +390,28 @@ h1 {
   color: var(--dim);
 }
 
-.strip dd {
-  margin: 0.25rem 0 0;
+.strip dd { margin: 0.25rem 0 0; }
+
+.strip button {
+  border: 0;
+  padding: 0.1rem 0.2rem;
+  background: none;
+  color: var(--dim);
   font-family: var(--serif);
   font-size: 1.5rem;
+  cursor: pointer;
+}
+
+.strip button:hover { color: var(--snow); }
+
+.strip button[aria-current] {
+  color: var(--sodium);
+  cursor: default;
+}
+
+.strip button:focus-visible {
+  outline: 2px solid var(--sodium);
+  outline-offset: 2px;
 }
 
 /* ------------------------------------------------------------- footer */
