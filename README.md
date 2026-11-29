@@ -2,7 +2,7 @@
 
 Type your town, see the odds school gets cancelled on the next school day.
 
-Live at: *(Vercel URL goes here once deployed)*
+Live at **https://snow-day-calculator-gamma.vercel.app**
 
 ## How it decides
 
