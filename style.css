@@ -196,7 +196,7 @@ h1 {
 .alternates button {
   border: 0;
   padding: 0;
-  margin: 0 0.15rem 0 0;
+  margin: 0;
   background: none;
   color: var(--snow);
   font: inherit;
