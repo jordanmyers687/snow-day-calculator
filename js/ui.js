@@ -110,7 +110,7 @@ export function render({ days, place, alternates }) {
         textContent: placeLabel(other),
       });
       link.addEventListener('click', () => attempt(other));
-      box.append(link, i === alternates.length - 1 ? '?' : ', ');
+      box.append(link, i === alternates.length - 1 ? '?' : ' or ');
     });
   }
 
