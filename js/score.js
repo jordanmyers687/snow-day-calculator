@@ -111,3 +111,112 @@ function heaviestStretch(windowHours) {
   if (run && (!best || run.total > best.total)) best = run;
   return best;
 }
+
+const CURVE_STEEPNESS = 0.8;
+
+/**
+ * Odds of closure from snowfall alone, as an S-curve through the town's
+ * midpoint. Rebased so that no snow is exactly zero rather than the ~6%
+ * a raw logistic would leave sitting there.
+ *
+ * @param {number} snowIn inches in the decision window
+ * @param {number} midpointIn inches at which this town is a coin flip
+ * @returns {number} 0 to 1
+ */
+export function baseProbability(snowIn, midpointIn) {
+  const logistic = (x) => 1 / (1 + Math.exp(-CURVE_STEEPNESS * (x - midpointIn)));
+  const atZero = logistic(0);
+  return (logistic(snowIn) - atZero) / (1 - atZero);
+}
+
+const DEFAULT_MIDPOINT = 3.5;
+const FLOOR = 0.01;
+const CEILING = 0.99;
+
+// Snow leads the explanation, and the stretch it falls in reads as part of
+// that same thought. Everything after sorts by how much it moved the number.
+const RANK_SNOW = 1000;
+const RANK_PEAK = 999;
+
+const hour12 = (h) => `${h % 12 === 0 ? 12 : h % 12} ${h < 12 ? 'AM' : 'PM'}`;
+
+/**
+ * Turn one day's decision window into a probability and the handful of
+ * reasons behind it.
+ *
+ * @param {object} args
+ * @param {object} args.window output of extractWindow
+ * @param {number} args.midpointIn output of seasonalMidpoint
+ * @param {?{avgSeasonalSnowIn: number, placeName: string}} [args.climate]
+ * @returns {{probability: number, factors: {kind: string, text: string}[]}}
+ */
+export function scoreDay({ window: w, midpointIn, climate = null }) {
+  const found = [];
+  const add = (kind, text, weight) => found.push({ kind, text, weight });
+
+  let p = baseProbability(w.snowIn, midpointIn);
+
+  add(
+    'snow',
+    w.snowIn >= 0.1
+      ? `${w.snowIn.toFixed(1)}" of snow expected overnight`
+      : 'No snow in the overnight forecast',
+    RANK_SNOW
+  );
+
+  if (w.peakStartHour !== null && w.peakEndHour !== null) {
+    add('timing', `Heaviest between ${hour12(w.peakStartHour)} and ${hour12(w.peakEndHour)}`, RANK_PEAK);
+  }
+
+  if (climate?.avgSeasonalSnowIn != null) {
+    const neutral = baseProbability(w.snowIn, DEFAULT_MIDPOINT);
+    const harder = midpointIn > DEFAULT_MIDPOINT;
+    add(
+      'climate',
+      `${climate.placeName} averages ${Math.round(climate.avgSeasonalSnowIn)}" a season, ` +
+        (harder ? 'so it takes more than most' : 'so a little goes a long way'),
+      Math.abs(p - neutral)
+    );
+  }
+
+  const scaleBy = (factor, kind, text) => {
+    const before = p;
+    p *= factor;
+    add(kind, text, Math.abs(p - before));
+  };
+
+  if (w.maxGustMph > 35 && w.snowIn >= 1) {
+    scaleBy(1.15, 'wind', `Wind gusts to ${Math.round(w.maxGustMph)} mph — drifting`);
+  }
+  if (w.lateFraction > 0.6) {
+    scaleBy(0.45, 'timing', 'Most of it arrives after school has already started');
+  }
+  if (w.lastSnowHour !== null && w.lastSnowHour < 2) {
+    scaleBy(0.8, 'timing', 'Snow ends early — plows get a head start');
+  }
+
+  const floorAt = (minimum, kind, text) => {
+    p = Math.max(p, minimum);
+    add(kind, text, 0.6);
+  };
+
+  if (w.freezingRainHours >= 3) {
+    floorAt(0.85, 'ice', 'Hours of freezing rain — ice is worse than snow');
+  } else if (w.freezingRainHours >= 1) {
+    floorAt(0.55, 'ice', 'Freezing rain in the forecast');
+  }
+
+  const chill = w.minMorningApparentF;
+  if (chill !== null && chill <= -30) {
+    floorAt(0.85, 'cold', `Dangerous wind chill, around ${Math.round(chill)}°F at the bus stop`);
+  } else if (chill !== null && chill <= -20) {
+    floorAt(0.6, 'cold', `Wind chill around ${Math.round(chill)}°F at the bus stop`);
+  }
+
+  return {
+    probability: clamp(p, FLOOR, CEILING),
+    factors: found
+      .sort((a, b) => b.weight - a.weight)
+      .map(({ kind, text }) => ({ kind, text })),
+  };
+}

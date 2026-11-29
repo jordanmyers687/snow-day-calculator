@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { seasonalMidpoint, extractWindow } from '../js/score.js';
+import { seasonalMidpoint, extractWindow, baseProbability, scoreDay } from '../js/score.js';
 
 const near = (a, b, tol = 0.01) =>
   assert.ok(Math.abs(a - b) < tol, `expected ${a} to be within ${tol} of ${b}`);
@@ -134,4 +134,118 @@ test('a snowless window reports no peak and no last snow hour', () => {
   const w = extractWindow(buildHourly(TARGET), TARGET);
   assert.equal(w.lastSnowHour, null);
   assert.equal(w.peakStartHour, null);
+});
+
+// -------------------------------------------------------------- baseProbability
+
+test('zero snow gives exactly zero', () => {
+  assert.equal(baseProbability(0, 3.5), 0);
+});
+
+test('snow at the midpoint lands near a coin flip', () => {
+  const p = baseProbability(3.5, 3.5);
+  assert.ok(p > 0.45 && p < 0.52, `midpoint probability was ${p}`);
+});
+
+test('a snow-hardened town needs more snow for the same odds', () => {
+  assert.ok(baseProbability(4, 7.5) < baseProbability(4, 2.4));
+});
+
+test('a foot of snow is near certain and never exceeds 1', () => {
+  const p = baseProbability(12, 3.5);
+  assert.ok(p > 0.95 && p <= 1, `a foot of snow gave ${p}`);
+});
+
+test('the curve rises monotonically', () => {
+  let previous = -1;
+  for (let snow = 0; snow <= 15; snow += 0.5) {
+    const p = baseProbability(snow, 3.5);
+    assert.ok(p >= previous, `curve dipped at ${snow}"`);
+    previous = p;
+  }
+});
+
+// --------------------------------------------------------------------- scoreDay
+
+const makeWindow = (over = {}) => ({
+  snowIn: 0,
+  lateFraction: 0,
+  freezingRainHours: 0,
+  minMorningApparentF: 30,
+  maxGustMph: 5,
+  lastSnowHour: null,
+  peakStartHour: null,
+  peakEndHour: null,
+  ...over,
+});
+
+test('freezing rain sets a floor even with no snow', () => {
+  const { probability } = scoreDay({ window: makeWindow({ freezingRainHours: 1 }), midpointIn: 3.5 });
+  assert.ok(probability >= 0.55, `got ${probability}`);
+});
+
+test('three hours of freezing rain raises the floor to 0.85', () => {
+  const { probability } = scoreDay({ window: makeWindow({ freezingRainHours: 3 }), midpointIn: 3.5 });
+  assert.ok(probability >= 0.85, `got ${probability}`);
+});
+
+test('a -25F morning wind chill sets a 0.60 floor with no snow', () => {
+  const { probability } = scoreDay({
+    window: makeWindow({ minMorningApparentF: -25 }),
+    midpointIn: 3.5,
+  });
+  assert.ok(probability >= 0.6, `got ${probability}`);
+});
+
+test('an afternoon storm is cut hard', () => {
+  const overnight = scoreDay({ window: makeWindow({ snowIn: 4, lateFraction: 0.1 }), midpointIn: 3.5 });
+  const afternoon = scoreDay({ window: makeWindow({ snowIn: 4, lateFraction: 0.8 }), midpointIn: 3.5 });
+  near(afternoon.probability / overnight.probability, 0.45, 0.02);
+});
+
+test('high gusts amplify only when snow is already falling', () => {
+  const calm = scoreDay({ window: makeWindow({ snowIn: 0.2, maxGustMph: 5 }), midpointIn: 3.5 });
+  const gusty = scoreDay({ window: makeWindow({ snowIn: 0.2, maxGustMph: 40 }), midpointIn: 3.5 });
+  assert.equal(gusty.probability, calm.probability);
+});
+
+test('high gusts do amplify once there is real snow', () => {
+  const calm = scoreDay({ window: makeWindow({ snowIn: 3, maxGustMph: 5 }), midpointIn: 3.5 });
+  const gusty = scoreDay({ window: makeWindow({ snowIn: 3, maxGustMph: 40 }), midpointIn: 3.5 });
+  near(gusty.probability / calm.probability, 1.15, 0.01);
+});
+
+test('a clear forecast floors at 0.01 and still explains itself', () => {
+  const { probability, factors } = scoreDay({ window: makeWindow(), midpointIn: 3.5 });
+  assert.equal(probability, 0.01);
+  assert.ok(factors.length > 0, 'a clear day still needs an explanation');
+  assert.equal(factors[0].kind, 'snow');
+});
+
+test('probability never exceeds 0.99', () => {
+  const { probability } = scoreDay({
+    window: makeWindow({ snowIn: 30, freezingRainHours: 5, minMorningApparentF: -40, maxGustMph: 60 }),
+    midpointIn: 3.5,
+  });
+  assert.equal(probability, 0.99);
+});
+
+test('every factor carries a kind and non-empty text, and snow leads', () => {
+  const { factors } = scoreDay({
+    window: makeWindow({ snowIn: 4.2, maxGustMph: 38, peakStartHour: 1, peakEndHour: 6 }),
+    midpointIn: 6.07,
+    climate: { avgSeasonalSnowIn: 61, placeName: 'Holton' },
+  });
+  assert.equal(factors[0].kind, 'snow');
+  for (const f of factors) {
+    assert.ok(f.kind && typeof f.text === 'string' && f.text.length > 0);
+    assert.ok(!/NaN|undefined|null/.test(f.text), `bad text: ${f.text}`);
+  }
+  assert.ok(factors.some((f) => f.kind === 'climate' && f.text.includes('Holton')));
+  assert.ok(factors.some((f) => f.kind === 'timing' && /1 AM.*6 AM/.test(f.text)));
+});
+
+test('the climate factor is omitted when there is no climate data', () => {
+  const { factors } = scoreDay({ window: makeWindow({ snowIn: 4 }), midpointIn: 3.5, climate: null });
+  assert.ok(!factors.some((f) => f.kind === 'climate'));
 });
