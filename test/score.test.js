@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { seasonalMidpoint, extractWindow, baseProbability, scoreDay } from '../js/score.js';
+import { seasonalMidpoint, extractWindow, baseProbability, scoreDay, pickTargetDays } from '../js/score.js';
 
 const near = (a, b, tol = 0.01) =>
   assert.ok(Math.abs(a - b) < tol, `expected ${a} to be within ${tol} of ${b}`);
@@ -248,4 +248,35 @@ test('every factor carries a kind and non-empty text, and snow leads', () => {
 test('the climate factor is omitted when there is no climate data', () => {
   const { factors } = scoreDay({ window: makeWindow({ snowIn: 4 }), midpointIn: 3.5, climate: null });
   assert.ok(!factors.some((f) => f.kind === 'climate'));
+});
+
+// --------------------------------------------------------------- pickTargetDays
+
+test('before 10am on a weekday, today is the target', () => {
+  assert.equal(pickTargetDays({ date: '2026-12-01', hour: 7 }, 1)[0], '2026-12-01');
+});
+
+test('after 10am, the target rolls to tomorrow', () => {
+  assert.equal(pickTargetDays({ date: '2026-12-01', hour: 12 }, 1)[0], '2026-12-02');
+});
+
+test('Friday afternoon targets Monday', () => {
+  assert.equal(pickTargetDays({ date: '2026-12-04', hour: 15 }, 1)[0], '2026-12-07');
+});
+
+test('Saturday targets Monday', () => {
+  assert.equal(pickTargetDays({ date: '2026-12-05', hour: 7 }, 1)[0], '2026-12-07');
+});
+
+test('returns the requested number of school days, skipping weekends', () => {
+  assert.deepEqual(pickTargetDays({ date: '2026-12-03', hour: 7 }, 4), [
+    '2026-12-03',
+    '2026-12-04',
+    '2026-12-07',
+    '2026-12-08',
+  ]);
+});
+
+test('month and year boundaries roll over correctly', () => {
+  assert.equal(pickTargetDays({ date: '2026-12-31', hour: 12 }, 1)[0], '2027-01-01');
 });

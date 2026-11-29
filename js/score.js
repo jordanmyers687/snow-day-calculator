@@ -220,3 +220,28 @@ export function scoreDay({ window: w, midpointIn, climate = null }) {
       .map(({ kind, text }) => ({ kind, text })),
   };
 }
+
+const DECISION_HOUR = 10; // after this, today's call has already been made
+
+const isWeekend = (iso) => {
+  const [y, m, d] = iso.split('-').map(Number);
+  const day = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  return day === 0 || day === 6;
+};
+
+/**
+ * The next school days worth scoring, in the town's own local time.
+ *
+ * @param {{date: string, hour: number}} nowLocal already converted by the caller
+ * @param {number} count how many school days to return
+ * @returns {string[]} YYYY-MM-DD, weekends excluded
+ */
+export function pickTargetDays(nowLocal, count) {
+  let cursor = nowLocal.hour < DECISION_HOUR ? nowLocal.date : shiftDay(nowLocal.date, 1);
+  const days = [];
+  while (days.length < count) {
+    if (!isWeekend(cursor)) days.push(cursor);
+    cursor = shiftDay(cursor, 1);
+  }
+  return days;
+}
