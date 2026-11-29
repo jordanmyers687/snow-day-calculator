@@ -265,6 +265,15 @@ const storedStorm = () => ({
   timing: document.getElementById('m-timing').value,
 });
 
+/**
+ * Open-Meteo returns 503s when it is busy, and that is not the visitor's
+ * connection. Say so, rather than sending them to check their wifi.
+ */
+const forecastTrouble = (error) =>
+  error?.status >= 500 || error?.name === 'AbortError'
+    ? ['The weather service is busy.', 'Give it a few seconds and press Check again.']
+    : ["Couldn't reach the forecast.", 'Check your connection and try again.'];
+
 /** Everything that triggers a lookup goes through here, so the loading
  *  state and the error path are the same wherever it was started from. */
 async function attempt(place, alternates = []) {
@@ -272,8 +281,8 @@ async function attempt(place, alternates = []) {
   showNotice('Checking the forecast…', '');
   try {
     await run(place, alternates);
-  } catch {
-    showNotice("Couldn't reach the forecast.", 'Check your connection and try again.');
+  } catch (error) {
+    showNotice(...forecastTrouble(error));
   } finally {
     button.disabled = false;
   }
@@ -292,8 +301,8 @@ async function lookUp(query) {
   let places;
   try {
     places = await geocode(query);
-  } catch {
-    showNotice("Couldn't reach the forecast.", 'Check your connection and try again.');
+  } catch (error) {
+    showNotice(...forecastTrouble(error));
     button.disabled = false;
     return;
   }

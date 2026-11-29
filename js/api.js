@@ -17,28 +17,44 @@ const CLIMATE_YEARS = 5;
 const ARCHIVE_LAG_DAYS = 7; // ERA5 runs a few days behind
 
 const REQUEST_TIMEOUT_MS = 12_000;
+const BACKOFF_MS = [400, 1200];
+
+const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
- * A request that gives up rather than hanging, and tries once more before
- * it does. A stalled fetch has no deadline of its own, so without this a
- * single slow response leaves the page on "Checking the forecast…" for good.
+ * A request that gives up rather than hanging, and backs off before
+ * trying again.
+ *
+ * Open-Meteo hands out intermittent 503s under load, which is what made
+ * the site work one minute and not the next. Retrying instantly just hits
+ * the same busy server, so each attempt waits a little longer. A 4xx is
+ * our own mistake and is never retried.
  */
-async function getJson(base, params, { timeoutMs = REQUEST_TIMEOUT_MS, retries = 1 } = {}) {
+async function getJson(base, params, { timeoutMs = REQUEST_TIMEOUT_MS, attempts = 3 } = {}) {
   const url = `${base}?${new URLSearchParams(params)}`;
+  let lastError;
 
-  for (let attempt = 0; ; attempt++) {
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    if (attempt > 0) await pause(BACKOFF_MS[attempt - 1] ?? 1200);
+
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
       const response = await fetch(url, { signal: controller.signal });
-      if (!response.ok) throw new Error(`${base} responded ${response.status}`);
-      return await response.json();
+      if (response.ok) return await response.json();
+
+      const error = new Error(`${base} responded ${response.status}`);
+      error.status = response.status;
+      if (response.status < 500) throw error; // our fault; retrying won't help
+      lastError = error;
     } catch (error) {
-      if (attempt >= retries) throw error;
+      if (error.status && error.status < 500) throw error;
+      lastError = error;
     } finally {
       clearTimeout(timer);
     }
   }
+  throw lastError;
 }
 
 /**
@@ -126,7 +142,7 @@ export async function fetchSeasonalSnow(place) {
       start_date: start.toISOString().slice(0, 10),
       end_date: end.toISOString().slice(0, 10),
       ...US_UNITS,
-    }, { timeoutMs: 8_000, retries: 0 });
+    }, { timeoutMs: 8_000, attempts: 1 });
 
     const days = body?.daily?.time ?? [];
     const totals = body?.daily?.snowfall_sum ?? [];
