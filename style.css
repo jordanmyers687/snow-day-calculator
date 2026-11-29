@@ -218,7 +218,7 @@ h1 {
   border-top: 1px solid rgba(53, 80, 122, 0.5);
 }
 
-.strip div { text-align: center; }
+.strip > div { text-align: center; }
 
 .strip dt {
   font-size: 0.8125rem;

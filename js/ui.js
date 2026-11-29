@@ -109,7 +109,7 @@ export function render({ days, place, alternates }) {
         type: 'button',
         textContent: placeLabel(other),
       });
-      link.addEventListener('click', () => run(other));
+      link.addEventListener('click', () => attempt(other));
       box.append(link, i === alternates.length - 1 ? '?' : ', ');
     });
   }
@@ -143,6 +143,20 @@ async function run(place, alternates = []) {
   render({ days, place, alternates });
 }
 
+/** Everything that triggers a lookup goes through here, so the loading
+ *  state and the error path are the same wherever it was started from. */
+async function attempt(place, alternates = []) {
+  button.disabled = true;
+  showNotice('Checking the forecast…', '');
+  try {
+    await run(place, alternates);
+  } catch {
+    showNotice("Couldn't reach the forecast.", 'Check your connection and try again.');
+  } finally {
+    button.disabled = false;
+  }
+}
+
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
   const query = input.value.trim();
@@ -154,18 +168,21 @@ form.addEventListener('submit', async (event) => {
   button.disabled = true;
   showNotice('Checking the forecast…', '');
 
+  let places;
   try {
-    const places = await geocode(query);
-    if (!places.length) {
-      showNotice('No town by that name.', 'Try adding the state, like Holton, MI.');
-      return;
-    }
-    await run(places[0], places.slice(1, 3));
+    places = await geocode(query);
   } catch {
     showNotice("Couldn't reach the forecast.", 'Check your connection and try again.');
-  } finally {
     button.disabled = false;
+    return;
   }
+
+  button.disabled = false;
+  if (!places.length) {
+    showNotice('No town by that name.', 'Try adding the state, like Holton, MI.');
+    return;
+  }
+  await attempt(places[0], places.slice(1, 3));
 });
 
 /**
