@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snow Day Calculator</title>
+<meta name="description" content="The odds school gets cancelled where you live, from tonight's forecast.">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='26' font-size='26'>&#10052;</text></svg>">
+</head>
+<body>
+
+<div class="snowfield" aria-hidden="true"></div>
+
+<main>
+  <h1>snow day calculator</h1>
+
+  <form id="search" autocomplete="off">
+    <input id="town" type="text" placeholder="Your town or ZIP" aria-label="Your town or ZIP code" required>
+    <button type="submit">Check</button>
+  </form>
+
+  <section id="stage" aria-live="polite">
+    <p class="prompt">Type where you live.</p>
+  </section>
+</main>
+
+<footer>Weather data from Open-Meteo</footer>
+
+<template id="tpl-result">
+  <div class="result">
+    <p class="odds"><span class="odds-number">0</span><span class="odds-pct">%</span></p>
+    <p class="when"></p>
+    <p class="verdict"></p>
+    <ul class="factors"></ul>
+    <div class="alternates"></div>
+    <div class="strip"></div>
+  </div>
+</template>
+
+<script type="module" src="js/ui.js"></script>
+</body>
+</html>

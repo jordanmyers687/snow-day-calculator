@@ -1,0 +1,268 @@
+/* A town at night under a streetlight: sodium amber against winter dark. */
+
+:root {
+  --night: #0a1122;
+  --deeper: #060b16;
+  --sodium: #ffb24d;
+  --snow: #eaf0f8;
+  --dim: #7e8ea8;
+  --frost: #35507a;
+
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --serif: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+
+  --measure: 32rem;
+}
+
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: clamp(2rem, 8vh, 5rem) 1.25rem 2rem;
+  background: var(--night);
+  background-image: radial-gradient(
+    ellipse 70% 45% at 50% -8%,
+    rgba(255, 178, 77, 0.13),
+    transparent 70%
+  );
+  background-attachment: fixed;
+  color: var(--snow);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+main {
+  width: 100%;
+  max-width: var(--measure);
+  flex: 1;
+}
+
+h1 {
+  margin: 0 0 1.75rem;
+  text-align: center;
+  font-family: var(--serif);
+  font-size: 1.0625rem;
+  font-weight: 400;
+  font-style: italic;
+  letter-spacing: 0.01em;
+  color: var(--dim);
+}
+
+/* ------------------------------------------------------------- search */
+
+#search {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 3rem;
+}
+
+#town {
+  flex: 1;
+  min-width: 0;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--frost);
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--snow);
+  font: inherit;
+}
+
+#town::placeholder { color: var(--dim); }
+
+#town:focus-visible,
+#search button:focus-visible,
+.alternates button:focus-visible {
+  outline: 2px solid var(--sodium);
+  outline-offset: 2px;
+}
+
+#search button {
+  padding: 0.8rem 1.4rem;
+  border: 1px solid var(--sodium);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--sodium);
+  font: inherit;
+  cursor: pointer;
+}
+
+#search button:hover { background: rgba(255, 178, 77, 0.1); }
+#search button[disabled] { opacity: 0.5; cursor: default; }
+
+/* ------------------------------------------------------------- states */
+
+.prompt,
+.notice {
+  margin: 0;
+  text-align: center;
+  color: var(--dim);
+}
+
+.notice strong {
+  display: block;
+  margin-bottom: 0.3rem;
+  font-weight: 400;
+  color: var(--snow);
+}
+
+/* ------------------------------------------------------------- result */
+
+.odds {
+  margin: 0;
+  text-align: center;
+  font-family: var(--serif);
+  line-height: 0.92;
+  color: var(--sodium);
+  text-shadow: 0 0 38px rgba(255, 178, 77, 0.4);
+}
+
+.odds-number { font-size: clamp(5.5rem, 27vw, 10rem); }
+
+.odds-pct {
+  font-size: clamp(2rem, 9vw, 3.25rem);
+  margin-left: 0.06em;
+  opacity: 0.75;
+}
+
+.when {
+  margin: 0.9rem 0 0;
+  text-align: center;
+  font-size: 0.875rem;
+  letter-spacing: 0.06em;
+  color: var(--dim);
+}
+
+.verdict {
+  margin: 1.9rem 0 2.1rem;
+  text-align: center;
+  font-family: var(--serif);
+  font-size: clamp(1.3rem, 5.5vw, 1.65rem);
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+/* ------------------------------------------------------- factor list */
+
+.factors {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid rgba(53, 80, 122, 0.5);
+}
+
+.factors li {
+  display: grid;
+  grid-template-columns: 1.6rem 1fr;
+  gap: 0.75rem;
+  align-items: start;
+  padding: 0.8rem 0;
+  border-bottom: 1px solid rgba(53, 80, 122, 0.5);
+  font-size: 0.9375rem;
+}
+
+.factors svg {
+  width: 1.1rem;
+  height: 1.1rem;
+  margin-top: 0.15rem;
+  stroke: var(--dim);
+  fill: none;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The two that cancel school on their own earn the accent. */
+.factors li[data-kind="ice"] svg,
+.factors li[data-kind="cold"] svg { stroke: var(--sodium); }
+
+/* ------------------------------------------------------- alternates */
+
+.alternates {
+  margin-top: 1.1rem;
+  font-size: 0.8125rem;
+  color: var(--dim);
+  text-align: center;
+}
+
+.alternates button {
+  border: 0;
+  padding: 0;
+  margin: 0 0.15rem 0 0;
+  background: none;
+  color: var(--snow);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.alternates button:hover { color: var(--sodium); }
+
+/* ------------------------------------------------------- the day strip */
+
+.strip {
+  display: flex;
+  justify-content: center;
+  gap: clamp(1.25rem, 7vw, 2.75rem);
+  margin-top: 2.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid rgba(53, 80, 122, 0.5);
+}
+
+.strip div { text-align: center; }
+
+.strip dt {
+  font-size: 0.8125rem;
+  color: var(--dim);
+}
+
+.strip dd {
+  margin: 0.25rem 0 0;
+  font-family: var(--serif);
+  font-size: 1.5rem;
+}
+
+/* ------------------------------------------------------------- footer */
+
+footer {
+  margin-top: 3.5rem;
+  font-size: 0.75rem;
+  color: var(--frost);
+}
+
+/* --------------------------------------------------- ambient snowfall */
+
+.snowfield {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background-image:
+    radial-gradient(1.6px 1.6px at 12% 20%, rgba(234, 240, 248, 0.5), transparent),
+    radial-gradient(1.3px 1.3px at 38% 72%, rgba(234, 240, 248, 0.4), transparent),
+    radial-gradient(1.9px 1.9px at 64% 34%, rgba(234, 240, 248, 0.45), transparent),
+    radial-gradient(1.2px 1.2px at 83% 58%, rgba(234, 240, 248, 0.35), transparent),
+    radial-gradient(1.5px 1.5px at 27% 90%, rgba(234, 240, 248, 0.4), transparent),
+    radial-gradient(1.1px 1.1px at 91% 12%, rgba(234, 240, 248, 0.3), transparent);
+  background-size: 520px 520px;
+  animation: drift 26s linear infinite;
+}
+
+@keyframes drift {
+  from { background-position: 0 0; }
+  to { background-position: -90px 520px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snowfield { animation: none; }
+  * { transition: none !important; }
+}
