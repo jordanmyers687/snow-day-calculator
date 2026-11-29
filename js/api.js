@@ -182,7 +182,8 @@ export async function placeFromCoords(latitude, longitude) {
   } catch { /* fall through to coordinates only */ }
 
   const region = named?.principalSubdivision ?? null;
-  const town = named?.city || tidyLocality(named?.locality ?? '');
+  // The township form can arrive in either field, so tidy whichever we take.
+  const town = tidyLocality(named?.city || named?.locality || '');
 
   if (town) {
     const nearby = await geocode(region ? `${town}, ${region}` : town).catch(() => []);
