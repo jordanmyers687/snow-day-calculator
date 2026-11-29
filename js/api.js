@@ -16,11 +16,29 @@ const WINTER_MONTHS = new Set([11, 12, 1, 2, 3]);
 const CLIMATE_YEARS = 5;
 const ARCHIVE_LAG_DAYS = 7; // ERA5 runs a few days behind
 
-async function getJson(base, params) {
+const REQUEST_TIMEOUT_MS = 12_000;
+
+/**
+ * A request that gives up rather than hanging, and tries once more before
+ * it does. A stalled fetch has no deadline of its own, so without this a
+ * single slow response leaves the page on "Checking the forecast…" for good.
+ */
+async function getJson(base, params, { timeoutMs = REQUEST_TIMEOUT_MS, retries = 1 } = {}) {
   const url = `${base}?${new URLSearchParams(params)}`;
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`${base} responded ${response.status}`);
-  return response.json();
+
+  for (let attempt = 0; ; attempt++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const response = await fetch(url, { signal: controller.signal });
+      if (!response.ok) throw new Error(`${base} responded ${response.status}`);
+      return await response.json();
+    } catch (error) {
+      if (attempt >= retries) throw error;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
 }
 
 /**
@@ -108,7 +126,7 @@ export async function fetchSeasonalSnow(place) {
       start_date: start.toISOString().slice(0, 10),
       end_date: end.toISOString().slice(0, 10),
       ...US_UNITS,
-    });
+    }, { timeoutMs: 8_000, retries: 0 });
 
     const days = body?.daily?.time ?? [];
     const totals = body?.daily?.snowfall_sum ?? [];
@@ -216,7 +234,7 @@ export function currentPosition() {
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => resolve({ latitude: coords.latitude, longitude: coords.longitude }),
       (error) => reject(error),
-      { timeout: 10_000, maximumAge: 600_000 }
+      { timeout: 20_000, maximumAge: 900_000 }
     );
   });
 }

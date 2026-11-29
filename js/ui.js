@@ -306,6 +306,17 @@ async function lookUp(query) {
   await attempt(places[0], places.slice(1, 3));
 }
 
+/** Say which step actually failed, so a retry is an informed one. */
+function whyLocationFailed(error) {
+  if (error?.message === 'unsupported') return "This browser can't share a location.";
+  switch (error?.code) {
+    case 1: return 'Location is switched off for this site.';
+    case 2: return "Your device couldn't work out where it is.";
+    case 3: return 'Finding you took too long.';
+    default: return "Couldn't reach the forecast for your location.";
+  }
+}
+
 locate.addEventListener('click', async () => {
   locate.disabled = true;
   showNotice('Finding you…', '');
@@ -315,10 +326,7 @@ locate.addEventListener('click', async () => {
     input.value = placeLabel(place);
     await attempt(place);
   } catch (error) {
-    showNotice(
-      error && error.code === 1 ? 'Location is switched off for this site.' : "Couldn't get your location.",
-      'Type your town instead.'
-    );
+    showNotice(whyLocationFailed(error), 'Type your town instead.');
   } finally {
     locate.disabled = false;
   }
