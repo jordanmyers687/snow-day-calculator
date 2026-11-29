@@ -245,3 +245,38 @@ export function pickTargetDays(nowLocal, count) {
   }
   return days;
 }
+
+/** How much of a storm's snow lands after school has already started. */
+const TIMING = {
+  overnight: { lateFraction: 0, lastSnowHour: 5 },
+  morning: { lateFraction: 0.15, lastSnowHour: 9 },
+  afternoon: { lateFraction: 0.8, lastSnowHour: null },
+};
+
+/**
+ * Build a decision window by hand instead of from a forecast, so someone
+ * can ask "what if we got eight inches?" The shape matches extractWindow,
+ * so the scorer cannot tell the difference.
+ *
+ * @param {{snowIn?: number, chillF?: number, gustMph?: number,
+ *          iceHours?: number, timing?: 'overnight'|'morning'|'afternoon'}} storm
+ */
+export function manualWindow({
+  snowIn = 0,
+  chillF = 28,
+  gustMph = 8,
+  iceHours = 0,
+  timing = 'overnight',
+} = {}) {
+  const shape = TIMING[timing] ?? TIMING.overnight;
+  return {
+    snowIn,
+    lateFraction: snowIn > 0 ? shape.lateFraction : 0,
+    freezingRainHours: iceHours,
+    minMorningApparentF: chillF,
+    maxGustMph: gustMph,
+    lastSnowHour: snowIn > 0 ? shape.lastSnowHour : null,
+    peakStartHour: null,
+    peakEndHour: null,
+  };
+}

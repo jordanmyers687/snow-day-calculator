@@ -1,5 +1,5 @@
 import { geocode, fetchForecast, fetchSeasonalSnow, localNow, placeLabel } from './api.js';
-import { seasonalMidpoint, extractWindow, scoreDay, pickTargetDays } from './score.js';
+import { seasonalMidpoint, extractWindow, scoreDay, pickTargetDays, manualWindow } from './score.js';
 
 const FALLBACK_MIDPOINT = 3.5; // used when the climate archive is unreachable
 const DAYS_AHEAD = 4;
@@ -8,6 +8,10 @@ const form = document.getElementById('search');
 const input = document.getElementById('town');
 const button = form.querySelector('button');
 const stage = document.getElementById('stage');
+const settings = document.getElementById('settings');
+const settingsToggle = document.getElementById('settings-toggle');
+const manualOn = document.getElementById('manual-on');
+const manualFields = document.getElementById('manual-fields');
 const template = document.getElementById('tpl-result');
 
 /** Kind-keyed marks, so you can see at a glance that ice is involved. */
@@ -119,11 +123,14 @@ export function render({ days, place, alternates }) {
 }
 
 async function run(place, alternates = []) {
+  const invented = manualOn.checked;
   const now = localNow(place.timezone);
-  const targets = pickTargetDays(now, DAYS_AHEAD);
+  const targets = pickTargetDays(now, invented ? 1 : DAYS_AHEAD);
 
+  // An invented storm needs no forecast, but the town's climate still
+  // decides how much snow it takes to close anything.
   const [hourly, avgSeasonalSnowIn] = await Promise.all([
-    fetchForecast(place),
+    invented ? null : fetchForecast(place),
     fetchSeasonalSnow(place),
   ]);
 
@@ -135,13 +142,42 @@ async function run(place, alternates = []) {
   const climate =
     avgSeasonalSnowIn === null ? null : { avgSeasonalSnowIn, placeName: place.name };
 
+  const windowFor = (date) =>
+    invented ? manualWindow(storedStorm()) : extractWindow(hourly, date);
+
   const days = targets.map((date) => ({
     date,
-    ...scoreDay({ window: extractWindow(hourly, date), midpointIn, climate }),
+    ...scoreDay({ window: windowFor(date), midpointIn, climate }),
   }));
 
   render({ days, place, alternates });
 }
+
+settingsToggle.addEventListener('click', () => {
+  const open = settings.hasAttribute('hidden');
+  settings.toggleAttribute('hidden', !open);
+  settingsToggle.setAttribute('aria-expanded', String(open));
+});
+
+const syncManualFields = () => {
+  manualFields.dataset.off = String(!manualOn.checked);
+};
+manualOn.addEventListener('change', syncManualFields);
+syncManualFields();
+
+const numberFrom = (id, fallback) => {
+  const value = Number(document.getElementById(id).value);
+  return Number.isFinite(value) ? value : fallback;
+};
+
+/** The storm the person typed in, read off the settings panel. */
+const storedStorm = () => ({
+  snowIn: numberFrom('m-snow', 0),
+  chillF: numberFrom('m-chill', 28),
+  gustMph: numberFrom('m-gust', 8),
+  iceHours: numberFrom('m-ice', 0),
+  timing: document.getElementById('m-timing').value,
+});
 
 /** Everything that triggers a lookup goes through here, so the loading
  *  state and the error path are the same wherever it was started from. */

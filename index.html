@@ -15,10 +15,43 @@
 <main>
   <h1>snow day calculator</h1>
 
+  <button id="settings-toggle" type="button" aria-expanded="false" aria-controls="settings">Settings</button>
+
   <form id="search" autocomplete="off">
     <input id="town" type="text" placeholder="Your town or ZIP" aria-label="Your town or ZIP code" required>
     <button type="submit">Check</button>
   </form>
+
+  <section id="settings" hidden>
+    <label class="switch">
+      <input id="manual-on" type="checkbox">
+      <span>Make up a storm instead of using the forecast</span>
+    </label>
+
+    <div id="manual-fields">
+      <label>Snow overnight
+        <span class="row"><input id="m-snow" type="number" min="0" max="48" step="0.5" value="4"><span class="unit">in</span></span>
+      </label>
+      <label>When it falls
+        <select id="m-timing">
+          <option value="overnight" selected>Overnight</option>
+          <option value="morning">Early morning</option>
+          <option value="afternoon">Afternoon</option>
+        </select>
+      </label>
+      <label>Morning wind chill
+        <span class="row"><input id="m-chill" type="number" min="-60" max="60" step="1" value="20"><span class="unit">&deg;F</span></span>
+      </label>
+      <label>Wind gusts
+        <span class="row"><input id="m-gust" type="number" min="0" max="90" step="1" value="10"><span class="unit">mph</span></span>
+      </label>
+      <label>Hours of freezing rain
+        <span class="row"><input id="m-ice" type="number" min="0" max="12" step="1" value="0"><span class="unit">hr</span></span>
+      </label>
+    </div>
+
+    <p class="hint">Your town still matters: its usual snowfall and size set the bar the storm has to clear.</p>
+  </section>
 
   <section id="stage" aria-live="polite">
     <p class="prompt">Type where you live.</p>

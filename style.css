@@ -98,6 +98,99 @@ h1 {
 #search button:hover { background: rgba(255, 178, 77, 0.1); }
 #search button[disabled] { opacity: 0.5; cursor: default; }
 
+/* ----------------------------------------------------------- settings */
+
+#settings-toggle {
+  display: block;
+  margin: -1.25rem auto 1.5rem;
+  border: 0;
+  padding: 0.2rem;
+  background: none;
+  color: var(--frost);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+#settings-toggle:hover,
+#settings-toggle[aria-expanded="true"] { color: var(--dim); }
+
+#settings-toggle:focus-visible {
+  outline: 2px solid var(--sodium);
+  outline-offset: 2px;
+}
+
+#settings {
+  margin: -1.5rem 0 2.5rem;
+  padding: 1.25rem;
+  border: 1px solid rgba(53, 80, 122, 0.5);
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+#settings[hidden] { display: none; }
+
+.switch {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+
+.switch input { accent-color: var(--sodium); width: 1rem; height: 1rem; }
+
+#manual-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: 0.9rem;
+  margin-top: 1.25rem;
+}
+
+#manual-fields[data-off="true"] { opacity: 0.35; pointer-events: none; }
+
+#manual-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.75rem;
+  color: var(--dim);
+}
+
+#manual-fields .row {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+}
+
+#manual-fields input,
+#manual-fields select {
+  width: 100%;
+  min-width: 0;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid var(--frost);
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--snow);
+  font: inherit;
+  font-size: 0.9375rem;
+}
+
+#manual-fields input:focus-visible,
+#manual-fields select:focus-visible {
+  outline: 2px solid var(--sodium);
+  outline-offset: 1px;
+}
+
+#manual-fields .unit { color: var(--dim); font-size: 0.75rem; }
+
+#settings .hint {
+  margin: 1.1rem 0 0;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--frost);
+}
+
 /* ------------------------------------------------------------- states */
 
 .prompt,

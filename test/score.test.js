@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { seasonalMidpoint, extractWindow, baseProbability, scoreDay, pickTargetDays } from '../js/score.js';
+import { seasonalMidpoint, extractWindow, baseProbability, scoreDay, pickTargetDays, manualWindow } from '../js/score.js';
 
 const near = (a, b, tol = 0.01) =>
   assert.ok(Math.abs(a - b) < tol, `expected ${a} to be within ${tol} of ${b}`);
@@ -279,4 +279,30 @@ test('returns the requested number of school days, skipping weekends', () => {
 
 test('month and year boundaries roll over correctly', () => {
   assert.equal(pickTargetDays({ date: '2026-12-31', hour: 12 }, 1)[0], '2027-01-01');
+});
+
+// ----------------------------------------------------------- manualWindow
+
+test('a manual window has the same shape extractWindow produces', () => {
+  const real = Object.keys(extractWindow(buildHourly(TARGET), TARGET)).sort();
+  const manual = Object.keys(manualWindow({ snowIn: 3 })).sort();
+  assert.deepEqual(manual, real);
+});
+
+test('the same snow scores lower in the afternoon than overnight', () => {
+  const night = scoreDay({ window: manualWindow({ snowIn: 6, timing: 'overnight' }), midpointIn: 3.5 });
+  const noon = scoreDay({ window: manualWindow({ snowIn: 6, timing: 'afternoon' }), midpointIn: 3.5 });
+  assert.ok(noon.probability < night.probability);
+});
+
+test('manual ice and cold reach the scorer', () => {
+  const icy = scoreDay({ window: manualWindow({ snowIn: 0, iceHours: 3 }), midpointIn: 3.5 });
+  assert.ok(icy.probability >= 0.85);
+  const frigid = scoreDay({ window: manualWindow({ snowIn: 0, chillF: -35 }), midpointIn: 3.5 });
+  assert.ok(frigid.probability >= 0.85);
+});
+
+test('manual defaults are a calm, snowless night', () => {
+  const { probability } = scoreDay({ window: manualWindow({}), midpointIn: 3.5 });
+  assert.equal(probability, 0.01);
 });

@@ -42,6 +42,14 @@ tested on its own. `js/api.js` wraps Open-Meteo. `js/ui.js` renders.
 
 Add `#demo` to the URL to see a worked example with no network calls.
 
+## Making up a storm
+
+Settings opens a panel where you can invent a storm instead of using the
+forecast: inches of snow, when it falls, morning wind chill, gusts, and
+hours of freezing rain. The town still matters, because its usual
+snowfall and population set the bar the storm has to clear. Useful for
+seeing how the model behaves when nothing is actually forecast.
+
 ## Deploying
 
 Vercel, as a static project: no build command, no output directory.
