@@ -1,8 +1,21 @@
 import { geocode, fetchForecast, fetchSeasonalSnow, localNow, placeLabel } from './api.js';
-import { seasonalMidpoint, extractWindow, scoreDay, pickTargetDays, manualWindow } from './score.js';
+import {
+  seasonalMidpoint, extractWindow, scoreDay, pickTargetDays,
+  manualWindow, townSlug, slugToQuery, likelyOutOfSchool,
+} from './score.js';
 
 const FALLBACK_MIDPOINT = 3.5; // used when the climate archive is unreachable
 const DAYS_AHEAD = 4;
+const REMEMBERED = 'snowday.town';
+const isDemo = location.hash === '#demo';
+
+/** Browser storage is per-viewer and can throw; never let it break a render. */
+const remember = (slug) => {
+  try { localStorage.setItem(REMEMBERED, slug); } catch { /* private mode */ }
+};
+const recall = () => {
+  try { return localStorage.getItem(REMEMBERED); } catch { return null; }
+};
 
 const form = document.getElementById('search');
 const input = document.getElementById('town');
@@ -82,7 +95,9 @@ export function render({ days, place, alternates }) {
   const [today, ...rest] = days;
   const view = template.content.cloneNode(true);
 
-  view.querySelector('.when').textContent = longDate(today.date);
+  view.querySelector('.when').textContent = likelyOutOfSchool(today.date)
+    ? `${longDate(today.date)} — most districts are already out`
+    : longDate(today.date);
   view.querySelector('.verdict').textContent = verdictFor(today.probability);
 
   const list = view.querySelector('.factors');
@@ -120,6 +135,12 @@ export function render({ days, place, alternates }) {
 
   stage.replaceChildren(view);
   countUp(stage.querySelector('.odds-number'), asPercent(today.probability));
+
+  if (!isDemo) {
+    const slug = townSlug(placeLabel(place));
+    remember(slug);
+    if (location.hash.slice(1) !== slug) history.replaceState(null, '', `#${slug}`);
+  }
 }
 
 async function run(place, alternates = []) {
@@ -193,13 +214,12 @@ async function attempt(place, alternates = []) {
   }
 }
 
-form.addEventListener('submit', async (event) => {
-  event.preventDefault();
-  const query = input.value.trim();
+async function lookUp(query) {
   if (!query) {
     showNotice('Type where you live.', '');
     return;
   }
+  input.value = query;
 
   button.disabled = true;
   showNotice('Checking the forecast…', '');
@@ -219,7 +239,21 @@ form.addEventListener('submit', async (event) => {
     return;
   }
   await attempt(places[0], places.slice(1, 3));
+}
+
+form.addEventListener('submit', (event) => {
+  event.preventDefault();
+  lookUp(input.value.trim());
 });
+
+// A shared link wins over the town this browser last looked at.
+const opening = location.hash.slice(1);
+if (opening && opening !== 'demo') {
+  lookUp(slugToQuery(opening));
+} else if (!opening) {
+  const last = recall();
+  if (last) lookUp(slugToQuery(last));
+}
 
 /**
  * A no-network view of a real storm, for checking the design and for

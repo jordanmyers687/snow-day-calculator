@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { seasonalMidpoint, extractWindow, baseProbability, scoreDay, pickTargetDays, manualWindow } from '../js/score.js';
+import { seasonalMidpoint, extractWindow, baseProbability, scoreDay, pickTargetDays, manualWindow, townSlug, slugToQuery, likelyOutOfSchool } from '../js/score.js';
 
 const near = (a, b, tol = 0.01) =>
   assert.ok(Math.abs(a - b) < tol, `expected ${a} to be within ${tol} of ${b}`);
@@ -305,4 +305,31 @@ test('manual ice and cold reach the scorer', () => {
 test('manual defaults are a calm, snowless night', () => {
   const { probability } = scoreDay({ window: manualWindow({}), midpointIn: 3.5 });
   assert.equal(probability, 0.01);
+});
+
+// ------------------------------------------------- slugs and school breaks
+
+test('a place label round-trips through a URL-safe slug', () => {
+  assert.equal(townSlug('Buffalo, New York'), 'buffalo-new-york');
+  assert.equal(townSlug('Holton, MI'), 'holton-mi');
+  assert.equal(townSlug("Coeur d'Alene, Idaho"), 'coeur-d-alene-idaho');
+  assert.equal(slugToQuery('buffalo-new-york'), 'buffalo new york');
+});
+
+test('slugs carry only characters a URL hash allows', () => {
+  for (const label of ['Ürümqi, China', 'St. Louis, Missouri', '46204']) {
+    assert.match(townSlug(label), /^[a-z0-9-]+$/);
+  }
+});
+
+test('the days around Christmas and New Year are flagged as likely breaks', () => {
+  assert.equal(likelyOutOfSchool('2026-12-25'), true);
+  assert.equal(likelyOutOfSchool('2026-12-29'), true);
+  assert.equal(likelyOutOfSchool('2027-01-01'), true);
+});
+
+test('ordinary winter school days are not flagged', () => {
+  assert.equal(likelyOutOfSchool('2026-12-15'), false);
+  assert.equal(likelyOutOfSchool('2027-01-06'), false);
+  assert.equal(likelyOutOfSchool('2026-11-30'), false);
 });

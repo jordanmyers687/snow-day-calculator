@@ -280,3 +280,30 @@ export function manualWindow({
     peakEndHour: null,
   };
 }
+
+/**
+ * A place label as something that can live in a URL hash, so a result
+ * can be bookmarked or sent to someone.
+ */
+export function townSlug(label) {
+  return label
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+/** The search query a slug came from. The geocoder is forgiving about commas. */
+export const slugToQuery = (slug) => slug.replace(/-/g, ' ');
+
+/**
+ * Whether a date falls in the stretch almost every US district takes off.
+ * Districts differ, so this only covers the days virtually none of them
+ * hold class, and it annotates the answer rather than replacing it.
+ */
+export function likelyOutOfSchool(iso) {
+  const month = Number(iso.slice(5, 7));
+  const day = Number(iso.slice(8, 10));
+  return (month === 12 && day >= 24) || (month === 1 && day === 1);
+}
